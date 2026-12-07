@@ -1,0 +1,73 @@
+name: Build & Publish Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo & target
+        uses: swatinem/rust-cache@v2
+
+      - name: Install frontend & extension dependencies
+        shell: pwsh
+        run: |
+          npm ci
+          npm --prefix extension ci
+
+      - name: Build browser extension (Chromium & Firefox)
+        shell: pwsh
+        run: |
+          npm run ext:build
+          Compress-Archive -Path "extension/dist/chromium/*" -DestinationPath "OUNSML_Downloader-Extension-Chromium.zip" -Force
+
+      - name: Build idm-native-host sidecar
+        shell: pwsh
+        run: |
+          cargo build -p idm-native-host --release
+          New-Item -ItemType Directory -Force -Path "src-tauri/binaries" | Out-Null
+          Copy-Item "target/release/idm-native-host.exe" "src-tauri/binaries/idm-native-host-x86_64-pc-windows-msvc.exe" -Force
+
+      - name: Build Windows NSIS Setup Installer
+        shell: pwsh
+        run: |
+          npm run tauri build -- --bundles nsis
+          $setup = Get-ChildItem "target/release/bundle/nsis/*_x64-setup.exe" | Select-Object -First 1
+          if (-not $setup) { throw "NSIS setup installer not found" }
+          Copy-Item $setup.FullName "OUNSML_Downloader_V.1.0_x64-setup.exe" -Force
+          Get-Item "OUNSML_Downloader_V.1.0_x64-setup.exe" | Select-Object Name, Length
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: OUNSML_Downloader ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          files: |
+            OUNSML_Downloader_V.1.0_x64-setup.exe
+            OUNSML_Downloader-Extension-Chromium.zip
