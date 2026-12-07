@@ -691,6 +691,9 @@ function tryInterceptBrowserDownloadSync(item: chrome.downloads.DownloadItem): b
   if (handledDownloadIds.has(item.id)) {
     return true;
   }
+  if (item.state && item.state !== "in_progress") {
+    return false;
+  }
   if (Date.now() <= altBypassUntil) {
     return false;
   }
@@ -746,7 +749,13 @@ chrome.downloads.onCreated.addListener((item) => {
       const effectiveSize =
         typeof item.fileSize === "number" && item.fileSize >= 0 ? item.fileSize : meta?.size;
       if (shouldInterceptDownload(url, effectiveFilename, effectiveSize, fresh)) {
-        tryInterceptBrowserDownloadSync(item);
+        chrome.downloads.search({ id: item.id }, (found) => {
+          if (chrome.runtime.lastError) return;
+          const live = found?.[0];
+          if (live && live.state === "in_progress") {
+            tryInterceptBrowserDownloadSync(live);
+          }
+        });
       }
     }
   });
