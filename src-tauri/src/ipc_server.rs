@@ -41,9 +41,33 @@ async fn run_ipc_listener(app: AppHandle, state: Arc<AppState>) -> io::Result<()
     use tokio::net::windows::named_pipe::ServerOptions;
 
     let pipe_name = windows_pipe_name();
-    let mut server = ServerOptions::new()
-        .first_pipe_instance(true)
-        .create(&pipe_name)?;
+    let mut server = {
+        let mut created = None;
+        for attempt in 0..10 {
+            match ServerOptions::new()
+                .first_pipe_instance(true)
+                .create(&pipe_name)
+            {
+                Ok(s) => {
+                    created = Some(s);
+                    break;
+                }
+                Err(e) => {
+                    tracing::warn!(
+                        attempt,
+                        pipe = %pipe_name,
+                        error = %e,
+                        "Named pipe busy; retrying IPC listener bind"
+                    );
+                    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                }
+            }
+        }
+        match created {
+            Some(s) => s,
+            None => ServerOptions::new().create(&pipe_name)?,
+        }
+    };
 
     tracing::info!(pipe = %pipe_name, "Listening on Windows Named Pipe for browser handoffs");
 
