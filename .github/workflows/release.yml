@@ -55,13 +55,16 @@ jobs:
 
       - name: Build Windows NSIS Setup Installer
         shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           npm run tauri build -- --bundles nsis
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $setup = Get-ChildItem "target/release/bundle/nsis/*_x64-setup.exe" | Select-Object -First 1
           if (-not $setup) { throw "NSIS setup installer not found" }
-          Copy-Item $setup.FullName "OUNSML_Downloader_V.1.0_x64-setup.exe" -Force
-          Get-Item "OUNSML_Downloader_V.1.0_x64-setup.exe" | Select-Object Name, Length
+          $outName = "OUNSML_Downloader_$($env:RELEASE_TAG)_x64-setup.exe"
+          Copy-Item $setup.FullName $outName -Force
+          Get-Item $outName | Select-Object Name, Length
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -70,5 +73,5 @@ jobs:
           name: OUNSML_Downloader ${{ inputs.tag || github.ref_name }}
           generate_release_notes: true
           files: |
-            OUNSML_Downloader_V.1.0_x64-setup.exe
+            OUNSML_Downloader_*_x64-setup.exe
             OUNSML_Downloader-Extension-Chromium.zip
