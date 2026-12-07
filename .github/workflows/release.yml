@@ -57,6 +57,7 @@ jobs:
         shell: pwsh
         run: |
           npm run tauri build -- --bundles nsis
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $setup = Get-ChildItem "target/release/bundle/nsis/*_x64-setup.exe" | Select-Object -First 1
           if (-not $setup) { throw "NSIS setup installer not found" }
           Copy-Item $setup.FullName "OUNSML_Downloader_V.1.0_x64-setup.exe" -Force

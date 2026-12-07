@@ -14,8 +14,8 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 idm-core = { path = "../crates/idm-core" }
 idm-native-host = { path = "../crates/idm-native-host" }
-tauri = { version = "2", features = ["tray-icon"] }
-tauri-plugin-dialog = "2"
+tauri = { version = "~2.12", features = ["tray-icon"] }
+tauri-plugin-dialog = "~2.8"
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 tokio = { workspace = true }
