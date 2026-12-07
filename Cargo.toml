@@ -1,0 +1,40 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/idm-core",
+    "crates/idm-native-host",
+    "src-tauri",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+tokio = { version = "1.42", features = ["full"] }
+tokio-util = { version = "0.7", features = ["io"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1.11", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+url = "2.5"
+rand = "0.8"
+dirs = "5.0"
+reqwest = { version = "0.12", default-features = false, features = ["http2", "rustls-tls", "stream", "gzip", "deflate", "brotli", "socks"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+sha2 = "0.10"
+md-5 = "0.10"
+digest = "0.10"
+hex = "0.4"
+aes = "0.8"
+cbc = { version = "0.1", features = ["block-padding"] }
+base64 = "0.22"
+flate2 = "1.0"
+futures-util = "0.3"
+bytes = "1.9"
+librqbit = { version = "9.1", default-features = false, features = ["default-tls"] }
+librqbit-core = "9.1"

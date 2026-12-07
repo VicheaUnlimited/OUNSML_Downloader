@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>OUNSML_Downloader</title>
+    <style>
+      body {
+        width: 310px;
+        margin: 0;
+        padding: 12px;
+        font-family: "Segoe UI", sans-serif;
+        font-size: 13px;
+        color: #0f172a;
+        background: #f8fafc;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      .title {
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 10px;
+        margin-bottom: 10px;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        margin-bottom: 6px;
+      }
+      button {
+        width: 100%;
+        padding: 6px 10px;
+        border-radius: 5px;
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:hover {
+        background: #f1f5f9;
+      }
+      .hint {
+        margin-top: 6px;
+        font-size: 11px;
+        color: #64748b;
+        word-break: break-all;
+      }
+      .media-title {
+        font-weight: 600;
+        font-size: 12px;
+        margin-bottom: 6px;
+      }
+      .media-list {
+        max-height: 150px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .media-btn {
+        text-align: left;
+        font-size: 11px;
+        font-weight: 500;
+        padding: 5px 8px;
+        background: #f0f9ff;
+        border-color: #bae6fd;
+      }
+      .media-btn:hover {
+        background: #e0f2fe;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <span class="title">OUNSML_Downloader Integration</span>
+      <span id="status-badge">Active</span>
+    </div>
+    <div class="card">
+      <label>
+        <input type="checkbox" id="toggle-enabled" />
+        <span>Intercept browser downloads</span>
+      </label>
+      <label style="margin-bottom: 0;">
+        <input type="checkbox" id="toggle-media" />
+        <span>Show video/audio catcher button</span>
+      </label>
+      <div class="hint" id="ext-id-hint"></div>
+    </div>
+    <div class="card" id="media-card" style="display: none;">
+      <div class="media-title">Detected Media on This Page</div>
+      <div class="media-list" id="media-list"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <button id="exclude-site-btn" type="button" style="display:none;color:#b91c1c;border-color:#fecaca;background:#fef2f2;">Exclude This Site</button>
+      <button id="open-options" type="button">Filter &amp; Domain Options</button>
+    </div>
+    <script type="module" src="./popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,19 @@
+# Rust
+/target/
+/src-tauri/binaries/*.exe
+**/*.rs.bk
+Cargo.lock
+
+# Node & Frontend
+node_modules/
+/dist/
+/extension/node_modules/
+/extension/dist/
+
+# Databases & Local Runtime
+*.db
+*.db-wal
+*.db-shm
+*.part
+.DS_Store
+Thumbs.db

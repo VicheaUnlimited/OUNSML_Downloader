@@ -1,0 +1,20 @@
+{
+  "name": "idm-clone-extension",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build:chromium": "vite build --mode chromium",
+    "build:firefox": "vite build --mode firefox",
+    "build": "tsc --noEmit && npm run build:chromium && npm run build:firefox",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.287",
+    "@types/node": "^22.10.1",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "vitest": "^2.1.8"
+  }
+}
