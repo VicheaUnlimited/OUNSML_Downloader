@@ -418,6 +418,34 @@ pub async fn delete_grabber_project(
         .map_err(|e| e.to_string())
 }
 
+#[cfg(target_os = "windows")]
+fn spawn_windows_installer(path: &std::path::Path, delay_secs: u8) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+
+    const DETACHED_PROCESS: u32 = 0x0000_0008;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+    let path_str = path.to_string_lossy().to_string();
+    let script = if delay_secs > 0 {
+        format!(
+            "timeout /t {delay_secs} /nobreak >nul & start \"\" \"{path_str}\""
+        )
+    } else {
+        format!("start \"\" \"{path_str}\"")
+    };
+
+    Command::new("cmd")
+        .args(["/C", &script])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .creation_flags(DETACHED_PROCESS | CREATE_NO_WINDOW)
+        .spawn()
+        .map_err(|e| format!("Failed to launch installer: {e}"))?;
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn open_downloaded_file(
     app: AppHandle,
@@ -433,9 +461,65 @@ pub async fn open_downloaded_file(
     if !path.exists() {
         return Err(format!("File does not exist at {}", path.display()));
     }
+    #[cfg(target_os = "windows")]
+    {
+        let is_exec = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("exe") || e.eq_ignore_ascii_case("msi"));
+        if is_exec {
+            return spawn_windows_installer(&path, 0);
+        }
+    }
     app.opener()
         .open_path(path.to_string_lossy().to_string(), None::<&str>)
         .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn install_update_installer(
+    app: AppHandle,
+    state: State<'_, Arc<AppState>>,
+    id: String,
+) -> Result<(), String> {
+    let detail = state
+        .manager
+        .get_download_detail(&id)
+        .await
+        .map_err(|e| e.to_string())?;
+    let path = PathBuf::from(&detail.task.dest_dir).join(&detail.task.filename);
+    if !path.exists() {
+        return Err(format!("Update installer not found at {}", path.display()));
+    }
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if ext != "exe" && ext != "msi" {
+        return Err(format!(
+            "Downloaded file '{}' is not a Windows installer (.exe / .msi)",
+            detail.task.filename
+        ));
+    }
+
+    state.is_quitting.store(true, Ordering::SeqCst);
+    let _ = state.manager.stop_all().await;
+
+    #[cfg(target_os = "windows")]
+    spawn_windows_installer(&path, 2)?;
+
+    #[cfg(not(target_os = "windows"))]
+    app.opener()
+        .open_path(path.to_string_lossy().to_string(), None::<&str>)
+        .map_err(|e| e.to_string())?;
+
+    let app_exit = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        app_exit.exit(0);
+    });
+    Ok(())
 }
 
 #[tauri::command]

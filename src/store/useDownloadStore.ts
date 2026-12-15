@@ -107,7 +107,7 @@ interface DownloadStoreState {
     sameDomainOnly: boolean,
     extensionsFilter: string[]
   ) => Promise<GrabbedLink[]>;
-  addDownload: (req: AddDownloadRequest) => Promise<void>;
+  addDownload: (req: AddDownloadRequest) => Promise<DownloadTask>;
   addBatchDownloads: (requests: AddDownloadRequest[]) => Promise<void>;
   startDownloads: (ids: string[]) => Promise<void>;
   pauseDownloads: (ids: string[]) => Promise<void>;
@@ -544,6 +544,7 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
       if (!isTauriEnv() && request.start_immediately && get().settings?.show_progress_dialog_on_start) {
         await get().openDetail(task.id, task.filename);
       }
+      return task;
     } catch (e) {
       set({ errorBanner: String(e) });
       throw e;

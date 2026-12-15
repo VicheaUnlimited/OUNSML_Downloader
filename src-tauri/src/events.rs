@@ -124,6 +124,25 @@ pub fn spawn_event_bridge(app: AppHandle, state: Arc<AppState>) {
                             }
                         }
                         if task.on_complete_open_file && file_path.exists() {
+                            #[cfg(target_os = "windows")]
+                            {
+                                let is_exec = file_path.extension().and_then(|e| e.to_str()).is_some_and(|e| {
+                                    e.eq_ignore_ascii_case("exe") || e.eq_ignore_ascii_case("msi")
+                                });
+                                if is_exec {
+                                    use std::os::windows::process::CommandExt;
+                                    let p = file_path.to_string_lossy().to_string();
+                                    let mut cmd = std::process::Command::new("cmd");
+                                    cmd.args(["/C", &format!("start \"\" \"{p}\"")])
+                                        .creation_flags(0x0800_0000);
+                                    let _ = cmd.spawn();
+                                } else {
+                                    let _ = app_mgr
+                                        .opener()
+                                        .open_path(file_path.to_string_lossy().to_string(), None::<&str>);
+                                }
+                            }
+                            #[cfg(not(target_os = "windows"))]
                             let _ = app_mgr
                                 .opener()
                                 .open_path(file_path.to_string_lossy().to_string(), None::<&str>);

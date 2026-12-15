@@ -203,6 +203,7 @@ pub fn run() {
             commands::delete_grabber_project,
             commands::open_downloaded_file,
             commands::open_containing_folder,
+            commands::install_update_installer,
             commands::install_browser_integration,
             commands::get_browser_host_status,
             commands::check_for_updates,
