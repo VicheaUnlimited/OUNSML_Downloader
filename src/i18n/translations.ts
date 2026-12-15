@@ -870,7 +870,7 @@ const EN: TranslationDict = {
     releaseNotes: "Release Notes",
   },
   about: {
-    title: "OUNSML_Downloader — Cross-Platform v0.3",
+    title: "OUNSML_Downloader v1.0.3",
     version: "Version",
     description: "Multi-segment HTTP/HTTPS/FTP/HLS (.m3u8 + AES-128) engine with dynamic chunk splitting, proxy & SOCKS5 support, Site Logins, SQLite WAL crash recovery, bandwidth throttling, MD5/SHA-256 & Antivirus checks, Scheduler, Site Grabber, and MV3 Browser Integration.",
   },
@@ -1314,7 +1314,7 @@ const KM: TranslationDict = {
     releaseNotes: "ព័ត៌មានកំណែថ្មី",
   },
   about: {
-    title: "OUNSML_Downloader — កំណែ v0.3",
+    title: "OUNSML_Downloader — កំណែ v1.0.3",
     version: "កំណែ",
     description: "កម្មវិធីគ្រប់គ្រងការទាញយកល្បឿនលឿនគាំទ្រ HTTP/HTTPS/FTP/HLS (.m3u8 + AES-128) បំបែក Chunk ស្វ័យប្រវត្តិ Proxy/SOCKS5 គណនីគេហទំព័រ SQLite WAL ផ្ទៀងផ្ទាត់ MD5/SHA-256 & Antivirus កំណត់ពេលជួរ Site Grabber និងភ្ជាប់ Browser MV3។",
   },

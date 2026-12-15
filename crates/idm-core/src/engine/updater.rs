@@ -30,6 +30,9 @@ pub fn is_newer_version(current: &str, candidate: &str) -> bool {
     }
 }
 
+const DEFAULT_UPDATE_URL: &str =
+    "https://api.github.com/repos/VicheaUnlimited/OUNSML_Downloader/releases/latest";
+
 /// Checks a remote update JSON endpoint (Tauri updater manifest or GitHub Releases API).
 pub async fn check_for_updates(
     client: &Client,
@@ -38,22 +41,15 @@ pub async fn check_for_updates(
 ) -> UpdateCheckResult {
     let checked_at = Utc::now().timestamp();
     let trimmed_url = manifest_url.trim();
-
-    if trimmed_url.is_empty() {
-        return UpdateCheckResult {
-            current_version: current_version.to_string(),
-            latest_version: Some(current_version.to_string()),
-            update_available: false,
-            release_notes: None,
-            download_url: None,
-            checked_at,
-            message: "No remote update feed configured yet. Running local Beta build.".to_string(),
-        };
-    }
+    let effective_url = if trimmed_url.is_empty() {
+        DEFAULT_UPDATE_URL
+    } else {
+        trimmed_url
+    };
 
     let resp = match client
-        .get(trimmed_url)
-        .header(reqwest::header::USER_AGENT, "IDM-Clone-Updater/0.2")
+        .get(effective_url)
+        .header(reqwest::header::USER_AGENT, "OUNSML-Downloader-Updater/1.0")
         .send()
         .await
     {

@@ -3,6 +3,9 @@ import { X, RefreshCw, Download, CheckCircle2, Info } from "lucide-react";
 import { useDownloadStore } from "../store/useDownloadStore";
 import { getTranslations } from "../i18n/translations";
 
+const DEFAULT_UPDATE_MANIFEST_URL =
+  "https://api.github.com/repos/VicheaUnlimited/OUNSML_Downloader/releases/latest";
+
 export const UpdateDialog: React.FC = () => {
   const {
     showUpdateDialog,
@@ -16,16 +19,16 @@ export const UpdateDialog: React.FC = () => {
   } = useDownloadStore();
 
   const tr = getTranslations(settings?.language);
-  const [manifestUrl, setManifestUrl] = useState("");
+  const [manifestUrl, setManifestUrl] = useState(DEFAULT_UPDATE_MANIFEST_URL);
 
   useEffect(() => {
     if (showUpdateDialog) {
-      setManifestUrl(settings?.update_manifest_url ?? "");
-      if (!updateCheckResult) {
-        void checkForUpdates(settings?.update_manifest_url ?? null);
-      }
+      const effectiveUrl =
+        settings?.update_manifest_url?.trim() || DEFAULT_UPDATE_MANIFEST_URL;
+      setManifestUrl(effectiveUrl);
+      void checkForUpdates(effectiveUrl);
     }
-  }, [showUpdateDialog, settings?.update_manifest_url, updateCheckResult, checkForUpdates]);
+  }, [showUpdateDialog, settings?.update_manifest_url, checkForUpdates]);
 
   if (!showUpdateDialog) return null;
 
@@ -81,7 +84,7 @@ export const UpdateDialog: React.FC = () => {
               {tr.update.currentVersion}
             </span>
             <span className="font-bold text-sky-700 dark:text-sky-400">
-              v{updateCheckResult?.current_version ?? "0.2.0"} (Beta)
+              v{updateCheckResult?.current_version ?? "1.0.3"}
             </span>
           </div>
 

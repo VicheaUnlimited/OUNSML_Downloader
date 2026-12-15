@@ -2,6 +2,14 @@ import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { playCompletionChime, playErrorChime } from "../utils/sound";
+
+const recentlyDeletedIds = new Set<string>();
+function markRecentlyDeleted(ids: string[]) {
+  for (const id of ids) {
+    recentlyDeletedIds.add(id);
+    window.setTimeout(() => recentlyDeletedIds.delete(id), 30_000);
+  }
+}
 import type {
   AddDownloadRequest,
   AppSettings,
@@ -309,25 +317,31 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
     const unlistenEngine = await listen<EngineEvent>("engine-event", (event) => {
       const payload = event.payload;
       if (payload.type === "task_added") {
+        recentlyDeletedIds.delete(payload.task.id);
         set((state) => ({
           tasks: [payload.task, ...state.tasks.filter((t) => t.id !== payload.task.id)],
         }));
       } else if (payload.type === "task_updated") {
+        if (recentlyDeletedIds.has(payload.task.id)) {
+          return;
+        }
         const existingTask = get().tasks.find((t) => t.id === payload.task.id);
+        if (!existingTask) {
+          return;
+        }
         const becameCompleted =
           payload.task.status === "completed" &&
-          existingTask &&
           existingTask.status !== "completed";
         const becameError =
           payload.task.status === "error" &&
-          existingTask &&
           existingTask.status !== "error";
 
         set((state) => {
           const prevTask = state.tasks.find((t) => t.id === payload.task.id);
-          const nextTasks = prevTask
-            ? state.tasks.map((t) => (t.id === payload.task.id ? payload.task : t))
-            : [payload.task, ...state.tasks];
+          if (!prevTask) return state;
+          const nextTasks = state.tasks.map((t) =>
+            t.id === payload.task.id ? payload.task : t
+          );
 
           const nextSnapshots = { ...state.snapshots };
           if (
@@ -355,6 +369,7 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
           void get().fetchDetail(payload.task.id);
         }
       } else if (payload.type === "task_removed") {
+        markRecentlyDeleted([payload.download_id]);
         set((state) => {
           const nextSnapshots = { ...state.snapshots };
           delete nextSnapshots[payload.download_id];
@@ -572,6 +587,17 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
   },
 
   deleteDownloads: async (ids, deleteFilesOnDisk) => {
+    markRecentlyDeleted(ids);
+    const idSet = new Set(ids);
+    set((state) => {
+      const nextSnapshots = { ...state.snapshots };
+      for (const id of ids) delete nextSnapshots[id];
+      return {
+        tasks: state.tasks.filter((t) => !idSet.has(t.id)),
+        selectedIds: state.selectedIds.filter((id) => !idSet.has(id)),
+        snapshots: nextSnapshots,
+      };
+    });
     try {
       await invoke("delete_downloads", { ids, deleteFilesOnDisk });
     } catch (e) {
