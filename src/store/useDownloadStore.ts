@@ -677,6 +677,18 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
       });
       set({ updateCheckResult: res });
       return res;
+    } catch (e) {
+      const fallback: UpdateCheckResult = {
+        current_version: "",
+        latest_version: null,
+        update_available: false,
+        release_notes: null,
+        download_url: null,
+        checked_at: Math.floor(Date.now() / 1000),
+        message: `Update check failed: ${String(e)}`,
+      };
+      set({ updateCheckResult: fallback });
+      return fallback;
     } finally {
       set({ checkingUpdates: false });
     }

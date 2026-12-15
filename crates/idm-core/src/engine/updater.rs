@@ -148,9 +148,6 @@ pub async fn check_for_updates(
 }
 
 fn extract_download_url(json: &Value) -> Option<String> {
-    if let Some(direct) = json.get("url").and_then(|v| v.as_str()) {
-        return Some(direct.to_string());
-    }
     if let Some(win_url) = json
         .get("platforms")
         .and_then(|p| p.get("windows-x86_64"))
@@ -171,6 +168,11 @@ fn extract_download_url(json: &Value) -> Option<String> {
                     return Some(u.to_string());
                 }
             }
+        }
+    }
+    if let Some(direct) = json.get("url").and_then(|v| v.as_str()) {
+        if !direct.contains("api.github.com/repos/") {
+            return Some(direct.to_string());
         }
     }
     None

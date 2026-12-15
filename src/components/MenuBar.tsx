@@ -4,6 +4,7 @@ import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { useDownloadStore, isTauriEnv } from "../store/useDownloadStore";
 import { getTranslations } from "../i18n/translations";
 import { isActiveStatus } from "../utils/format";
+import { APP_VERSION } from "../utils/version";
 
 type MenuName = "tasks" | "downloads" | "view" | "options" | "help" | null;
 
@@ -427,7 +428,7 @@ export const MenuBar: React.FC = () => {
         onClick={() => setShowUpdateDialog(true)}
         className="rounded bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800 hover:bg-sky-200 dark:bg-sky-900/60 dark:text-sky-300"
       >
-        v0.3.0
+        v{APP_VERSION}
       </button>
     </div>
   );

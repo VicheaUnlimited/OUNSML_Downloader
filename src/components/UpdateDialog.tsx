@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { X, RefreshCw, Download, CheckCircle2, Info } from "lucide-react";
 import { useDownloadStore } from "../store/useDownloadStore";
 import { getTranslations } from "../i18n/translations";
+import { APP_VERSION } from "../utils/version";
 
 const DEFAULT_UPDATE_MANIFEST_URL =
   "https://api.github.com/repos/VicheaUnlimited/OUNSML_Downloader/releases/latest";
@@ -33,13 +34,15 @@ export const UpdateDialog: React.FC = () => {
   if (!showUpdateDialog) return null;
 
   const handleCheck = async () => {
-    if (settings && manifestUrl.trim() !== settings.update_manifest_url) {
+    const targetUrl = manifestUrl.trim() || DEFAULT_UPDATE_MANIFEST_URL;
+    setManifestUrl(targetUrl);
+    if (settings && targetUrl !== settings.update_manifest_url) {
       await saveSettings({
         ...settings,
-        update_manifest_url: manifestUrl.trim(),
+        update_manifest_url: targetUrl,
       });
     }
-    await checkForUpdates(manifestUrl.trim() || null);
+    await checkForUpdates(targetUrl);
   };
 
   const handleDownloadUpdate = async () => {
@@ -57,6 +60,7 @@ export const UpdateDialog: React.FC = () => {
       expected_checksum_hex: null,
       queue_id: "default",
       start_immediately: true,
+      on_complete_open_file: true,
     });
     setShowUpdateDialog(false);
   };
@@ -84,7 +88,7 @@ export const UpdateDialog: React.FC = () => {
               {tr.update.currentVersion}
             </span>
             <span className="font-bold text-sky-700 dark:text-sky-400">
-              v{updateCheckResult?.current_version ?? "1.0.3"}
+              v{updateCheckResult?.current_version || APP_VERSION}
             </span>
           </div>
 

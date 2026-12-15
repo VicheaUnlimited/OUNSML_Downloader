@@ -20,6 +20,7 @@ import { SiteLoginDialog } from "./components/SiteLoginDialog";
 import { PowerCountdownDialog } from "./components/PowerCountdownDialog";
 import { useDownloadStore } from "./store/useDownloadStore";
 import { getTranslations } from "./i18n/translations";
+import { APP_VERSION } from "./utils/version";
 import { extractClipboardDownloadUrl } from "./utils/batch";
 
 export function App() {
@@ -241,7 +242,7 @@ export function App() {
               {tr.about.title}
             </h2>
             <p className="mt-1 text-slate-600 dark:text-slate-300">
-              {tr.about.version}: <strong>v0.3.0</strong>
+              {tr.about.version}: <strong>v{APP_VERSION}</strong>
             </p>
             <p className="mt-2 text-slate-600 dark:text-slate-300">
               {tr.about.description}
