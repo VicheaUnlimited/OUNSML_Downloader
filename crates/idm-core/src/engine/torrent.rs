@@ -5,7 +5,7 @@ use librqbit::api::{Api, TorrentIdOrHash};
 use librqbit::limits::LimitsConfig;
 use librqbit::{
     AddTorrent, AddTorrentOptions, AddTorrentResponse, DhtSessionConfig, ListenerMode,
-    ListenerOptions, ManagedTorrent, Session, SessionOptions, SessionPersistenceConfig,
+    ListenerOptions, ManagedTorrent, Session, SessionOptions,
 };
 use librqbit_core::hash_id::Id20;
 use librqbit_core::magnet::Magnet;
@@ -341,8 +341,12 @@ impl TorrentEngine {
         let sess = self
             .session
             .get_or_try_init(|| async {
-                let session_root = PathBuf::from(&settings.temp_dir).join("_torrent_session");
-                tokio::fs::create_dir_all(&session_root).await?;
+                // Purge any legacy librqbit JSON session directory so deleted/completed torrents
+                // are never silently resurrected onto disk by librqbit on startup.
+                let legacy_session_root = PathBuf::from(&settings.temp_dir).join("_torrent_session");
+                if legacy_session_root.exists() {
+                    let _ = tokio::fs::remove_dir_all(&legacy_session_root).await;
+                }
                 let default_out = PathBuf::from(&settings.default_download_dir);
                 tokio::fs::create_dir_all(&default_out).await?;
 
@@ -351,10 +355,8 @@ impl TorrentEngine {
                         persistence: None,
                         ..Default::default()
                     }),
-                    fastresume: true,
-                    persistence: Some(SessionPersistenceConfig::Json {
-                        folder: Some(session_root),
-                    }),
+                    fastresume: false,
+                    persistence: None,
                     listen: Some(ListenerOptions {
                         mode: ListenerMode::TcpAndUtp,
                         listen_addr: (Ipv6Addr::UNSPECIFIED, 0).into(),
@@ -642,8 +644,13 @@ impl TorrentEngine {
         active_peers_slot.store(0, Ordering::Relaxed);
         speed_bps_slot.store(0, Ordering::Relaxed);
 
-        // Stop active seeding once completed so IDM Clone finishes lifecycle cleanly.
-        let _ = session.pause(&handle).await;
+        // Remove completed torrent from librqbit session (keeping downloaded files intact)
+        // so file handles are released and the torrent can never re-create deleted folders.
+        let completed_hash = handle.info_hash();
+        self.handles.write().await.remove(download_id);
+        let _ = session
+            .delete(TorrentIdOrHash::Hash(completed_hash), false)
+            .await;
 
         let resolved_path = resolved_final_path.unwrap_or_else(|| dest_dir.join(&final_name));
 

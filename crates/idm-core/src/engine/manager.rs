@@ -372,6 +372,7 @@ impl DownloadManager {
     pub async fn delete_completed_downloads(&self) -> Result<Vec<String>> {
         let removed_ids = self.store.delete_completed_downloads().await?;
         for id in &removed_ids {
+            self.torrent_engine.delete_torrent(id, "", false).await;
             let _ = self
                 .event_tx
                 .send(EngineEvent::TaskRemoved {
