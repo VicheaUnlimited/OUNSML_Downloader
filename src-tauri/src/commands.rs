@@ -426,17 +426,17 @@ fn spawn_windows_installer(path: &std::path::Path, delay_secs: u8) -> Result<(),
     const DETACHED_PROCESS: u32 = 0x0000_0008;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-    let path_str = path.to_string_lossy().to_string();
-    let script = if delay_secs > 0 {
+    let ps_cmd = if delay_secs > 0 {
         format!(
-            "timeout /t {delay_secs} /nobreak >nul & start \"\" \"{path_str}\""
+            "Start-Sleep -Seconds {delay_secs}; Start-Process -FilePath $env:OUNSML_INSTALLER_PATH"
         )
     } else {
-        format!("start \"\" \"{path_str}\"")
+        "Start-Process -FilePath $env:OUNSML_INSTALLER_PATH".to_string()
     };
 
-    Command::new("cmd")
-        .args(["/C", &script])
+    Command::new("powershell.exe")
+        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_cmd])
+        .env("OUNSML_INSTALLER_PATH", path)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())

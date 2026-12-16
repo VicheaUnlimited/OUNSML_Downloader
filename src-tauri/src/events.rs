@@ -131,10 +131,16 @@ pub fn spawn_event_bridge(app: AppHandle, state: Arc<AppState>) {
                                 });
                                 if is_exec {
                                     use std::os::windows::process::CommandExt;
-                                    let p = file_path.to_string_lossy().to_string();
-                                    let mut cmd = std::process::Command::new("cmd");
-                                    cmd.args(["/C", &format!("start \"\" \"{p}\"")])
-                                        .creation_flags(0x0800_0000);
+                                    let mut cmd = std::process::Command::new("powershell.exe");
+                                    cmd.args([
+                                        "-NoProfile",
+                                        "-WindowStyle",
+                                        "Hidden",
+                                        "-Command",
+                                        "Start-Process -FilePath $env:OUNSML_INSTALLER_PATH",
+                                    ])
+                                    .env("OUNSML_INSTALLER_PATH", &file_path)
+                                    .creation_flags(0x0800_0000);
                                     let _ = cmd.spawn();
                                 } else {
                                     let _ = app_mgr
