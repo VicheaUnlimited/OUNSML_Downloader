@@ -13,6 +13,8 @@ export const UpdateDialog: React.FC = () => {
   const {
     showUpdateDialog,
     setShowUpdateDialog,
+    autoStartUpdate,
+    clearAutoStartUpdate,
     settings,
     saveSettings,
     updateCheckResult,
@@ -37,7 +39,12 @@ export const UpdateDialog: React.FC = () => {
         settings?.update_manifest_url?.trim() || DEFAULT_UPDATE_MANIFEST_URL;
       setManifestUrl(effectiveUrl);
       setInstallError(null);
-      void checkForUpdates(effectiveUrl);
+      const nowSec = Math.floor(Date.now() / 1000);
+      const recentlyChecked =
+        updateCheckResult && nowSec - updateCheckResult.checked_at < 30;
+      if (!recentlyChecked) {
+        void checkForUpdates(effectiveUrl);
+      }
     } else {
       setInstalling(false);
       setInstallError(null);
@@ -71,6 +78,19 @@ export const UpdateDialog: React.FC = () => {
       void triggerInstallAndRestart(updateTask.id);
     }
   }, [showUpdateDialog, updateTask]);
+
+  useEffect(() => {
+    if (
+      showUpdateDialog &&
+      autoStartUpdate &&
+      updateCheckResult?.update_available &&
+      updateCheckResult.download_url &&
+      !updateTaskId
+    ) {
+      clearAutoStartUpdate();
+      void handleDownloadUpdate();
+    }
+  }, [showUpdateDialog, autoStartUpdate, updateCheckResult, updateTaskId, clearAutoStartUpdate]);
 
   if (!showUpdateDialog) return null;
 

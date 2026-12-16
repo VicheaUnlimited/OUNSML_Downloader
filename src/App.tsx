@@ -35,6 +35,9 @@ export function App() {
     showAboutDialog,
     setShowAboutDialog,
     setShowUpdateDialog,
+    requestImmediateUpdate,
+    updateCheckResult,
+    checkForUpdates,
     triggerFocusSearch,
     errorBanner,
     clearError,
@@ -45,7 +48,10 @@ export function App() {
 
   const tr = getTranslations(settings?.language);
   const lastClipRef = useRef<string>("");
+  const promptedUpdateVerRef = useRef<string | null>(null);
+  const lastAutoCheckAtRef = useRef<number>(0);
   const [dragOverWindow, setDragOverWindow] = useState(false);
+  const [dismissedUpdateVer, setDismissedUpdateVer] = useState<string | null>(null);
 
   useEffect(() => {
     let cleanup: (() => void) | undefined;
@@ -56,6 +62,33 @@ export function App() {
       cleanup?.();
     };
   }, [initialize]);
+
+  useEffect(() => {
+    if (!settings) return;
+    const runAutoUpdateCheck = () => {
+      const now = Date.now();
+      // Check once on startup, then at most once every 30 minutes when returning to the app.
+      if (now - lastAutoCheckAtRef.current < 30 * 60 * 1000) return;
+      lastAutoCheckAtRef.current = now;
+      void checkForUpdates(settings.update_manifest_url?.trim() || null).then((res) => {
+        if (
+          res.update_available &&
+          res.latest_version &&
+          promptedUpdateVerRef.current !== res.latest_version
+        ) {
+          promptedUpdateVerRef.current = res.latest_version;
+          setShowUpdateDialog(true);
+        }
+      });
+    };
+
+    const timer = window.setTimeout(runAutoUpdateCheck, 1500);
+    window.addEventListener("focus", runAutoUpdateCheck);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", runAutoUpdateCheck);
+    };
+  }, [settings, checkForUpdates, setShowUpdateDialog]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -166,6 +199,36 @@ export function App() {
     >
       <MenuBar />
       <Toolbar />
+
+      {updateCheckResult?.update_available &&
+        updateCheckResult.latest_version &&
+        dismissedUpdateVer !== updateCheckResult.latest_version && (
+          <div className="flex items-center justify-between border-b border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200">
+            <span>
+              {tr.update.available}:{" "}
+              <strong>v{updateCheckResult.latest_version}</strong> (Current: v
+              {updateCheckResult.current_version || APP_VERSION})
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={requestImmediateUpdate}
+                className="rounded bg-emerald-600 px-2.5 py-0.5 font-semibold text-white hover:bg-emerald-700"
+              >
+                {tr.update.downloadUpdate}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setDismissedUpdateVer(updateCheckResult.latest_version ?? null)
+                }
+                className="font-semibold underline hover:text-emerald-700"
+              >
+                {tr.common.dismiss}
+              </button>
+            </div>
+          </div>
+        )}
 
       {errorBanner && (
         <div className="flex items-center justify-between border-b border-rose-200 bg-rose-50 px-3 py-1.5 text-xs text-rose-700 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200">

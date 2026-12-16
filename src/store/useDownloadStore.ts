@@ -64,6 +64,7 @@ interface DownloadStoreState {
   showScheduler: boolean;
   showOptions: boolean;
   showUpdateDialog: boolean;
+  autoStartUpdate: boolean;
   showAboutDialog: boolean;
   updateCheckResult: UpdateCheckResult | null;
   checkingUpdates: boolean;
@@ -85,6 +86,8 @@ interface DownloadStoreState {
   setShowScheduler: (open: boolean) => void;
   setShowOptions: (open: boolean) => void;
   setShowUpdateDialog: (open: boolean) => void;
+  requestImmediateUpdate: () => void;
+  clearAutoStartUpdate: () => void;
   setShowAboutDialog: (open: boolean) => void;
   setRefreshTargetId: (id: string | null) => void;
   dismissQueueAlert: () => void;
@@ -238,6 +241,7 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
   showScheduler: false,
   showOptions: false,
   showUpdateDialog: false,
+  autoStartUpdate: false,
   showAboutDialog: false,
   updateCheckResult: null,
   checkingUpdates: false,
@@ -275,7 +279,14 @@ export const useDownloadStore = create<DownloadStoreState>((set, get) => ({
   setShowGrabberDialog: (open) => set({ showGrabberDialog: open }),
   setShowScheduler: (open) => set({ showScheduler: open }),
   setShowOptions: (open) => set({ showOptions: open }),
-  setShowUpdateDialog: (open) => set({ showUpdateDialog: open }),
+  setShowUpdateDialog: (open) =>
+    set((state) => ({
+      showUpdateDialog: open,
+      autoStartUpdate: open ? state.autoStartUpdate : false,
+    })),
+  requestImmediateUpdate: () =>
+    set({ showUpdateDialog: true, autoStartUpdate: true }),
+  clearAutoStartUpdate: () => set({ autoStartUpdate: false }),
   setShowAboutDialog: (open) => set({ showAboutDialog: open }),
   setRefreshTargetId: (id) => set({ refreshTargetId: id }),
   dismissQueueAlert: () => set({ queueCompleteAlert: null }),

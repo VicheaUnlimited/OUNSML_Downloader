@@ -21,6 +21,7 @@ export const MenuBar: React.FC = () => {
     setShowOptions,
     setShowUpdateDialog,
     setShowAboutDialog,
+    updateCheckResult,
     openDetail,
     setPropertiesTargetId,
     setRefreshTargetId,
@@ -426,9 +427,20 @@ export const MenuBar: React.FC = () => {
       <button
         type="button"
         onClick={() => setShowUpdateDialog(true)}
-        className="rounded bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800 hover:bg-sky-200 dark:bg-sky-900/60 dark:text-sky-300"
+        className={
+          updateCheckResult?.update_available && updateCheckResult.latest_version
+            ? "flex items-center gap-1.5 rounded bg-emerald-600 px-2.5 py-0.5 text-[10px] font-semibold text-white hover:bg-emerald-700"
+            : "rounded bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800 hover:bg-sky-200 dark:bg-sky-900/60 dark:text-sky-300"
+        }
       >
-        v{APP_VERSION}
+        {updateCheckResult?.update_available && updateCheckResult.latest_version ? (
+          <>
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+            Update v{updateCheckResult.latest_version}
+          </>
+        ) : (
+          <>v{APP_VERSION}</>
+        )}
       </button>
     </div>
   );
